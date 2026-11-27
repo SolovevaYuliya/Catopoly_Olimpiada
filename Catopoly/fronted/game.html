@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CATOPOLY | КОШАЧЬЯ МОНОПОЛИЯ</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Roboto:wght@300;400;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-main: #151F16;
+            --board-bg: #BFDBAE;
+            --center-bg: #E9F0D8;
+            --accent-red: #701A1A;
+            --accent-green: #3C4C37;
+            --accent-green-light: #4c6146;
+            --accent-yellow: #EEDC82;
+            --accent-yellow-dark: #b3a04d;
+            --text-dark: #1A261B;
+            --text-light: #E2EAD2;
+            --shadow-soft: 0 10px 40px rgba(0,0,0,0.6);
+            --shadow-hard: 0 15px 60px rgba(0,0,0,0.9);
+            --transition-fast: 0.2s ease;
+            --transition-std: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Montserrat', sans-serif;
+            background: var(--bg-main);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+        }
+
+        .game-layout {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            height: 100vh;
+            width: 100vw;
+            padding: 15px;
+            gap: 20px;
+        }
+
+        .side-left {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+            flex-shrink: 0;
+        }
+
+        .players-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .player-card {
+            color: white;
+            padding: 14px;
+            border-radius: 20px;
+            border: 3px solid var(--accent-green);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow-soft);
+            transition: var(--transition-std);
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Подсветка активного игрока */
+        .active-turn {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.3);
+            border-color: white !important;
+            filter: brightness(1.2);
+            z-index: 10;
+        }
+
+        /* Цветовые стили игроков */
+        .card-1 {
+            border-left: 10px solid #ED1B24 !important;
+            background: rgba(237, 27, 36, 0.1);
+        }
+        .card-2 {
+            border-left: 10px solid #0072BB !important;
+            background: rgba(0, 114, 187, 0.1);
+        }
+        .card-3 {
+            border-left: 10px solid #FEF200 !important;
+            background: rgba(254, 242, 0, 0.1);
+        }
+        .card-4 {
+            border-left: 10px solid #1FB25A !important;
+            background: rgba(31, 178, 90, 0.1);
+        }
+        .card-5 {
+            border-left: 10px solid #F7941D !important;
+            background: rgba(247, 148, 29, 0.1);
+        }
+        .card-6 {
+            border-left: 10px solid #92278F !important;
+            background: rgba(146, 39, 143, 0.1);
+        }
+
+        .user-color-1 { color: #ED1B24 !important; font-weight: 900; }
+        .user-color-2 { color: #0072BB !important; font-weight: 900; }
+        .user-color-3 { color: #FEF200 !important; font-weight: 900; }
+        .user-color-4 { color: #1FB25A !important; font-weight: 900; }
+        .user-color-5 { color: #F7941D !important; font-weight: 900; }
+        .user-color-6 { color: #92278F !important; font-weight: 900; }
+
+        .p-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background-size: cover;
+            background-position: center;
+            border: 2px solid rgba(255,255,255,0.2);
+            flex-shrink: 0;
+        }
+
+        .p-info {
+            overflow: hidden;
+        }
+
+        .p-info b {
+            font-size: 14px;
+            display: block;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: white !important;
+        }
+
+        .p-info .money-val {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--accent-yellow);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .btn-trade-open {
+            font-size: 9px;
+            cursor: pointer;
+            background: var(--accent-yellow);
+            color: var(--accent-red);
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-weight: 900;
+            margin-top: 5px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 0 var(--accent-yellow-dark);
+            transition: 0.1s;
+        }
+        .btn-trade-open:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+        .btn-trade-open:disabled {
+            background: #555;
+            box-shadow: none;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+        /* Логи событий */
+        .events-panel {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--accent-green);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        .events-title {
+            font-weight: 900;
+            color: var(--accent-yellow);
+            font-size: 13px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--accent-green);
+            padding-bottom: 5px;
+        }
+
+        #log-content {
+            flex-grow: 1;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-light);
+            padding-right: 5px;
+        }
+        #log-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        #log-content::-webkit-scrollbar-thumb {
+            background: var(--accent-green);
+            border-radius: 10px;
+        }
+
+        .side-center {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: 100px repeat(9, 1fr) 100px;
+            grid-template-rows: 100px repeat(9, 1fr) 100px;
+            width: 94vh;
+            height: 94vh;
+            background: var(--board-bg);
+            border: 6px solid var(--accent-green);
+            box-shadow: var(--shadow-hard);
+            position: relative;
+        }
+
+        .center-area {
+            grid-column: 2 / 11;
+            grid-row: 2 / 11;
+            background: var(--center-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            text-align: center;
+            border: 1px solid rgba(0,0,0,0.05);
+            background-image: radial-gradient(rgba(0,0,0,0.02) 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        .cell {
+            border: 1px solid var(--accent-green);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            color: var(--text-dark);
+            background: var(--board-bg);
+            overflow: hidden;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: var(--transition-fast);
+        }
+        .cell:hover {
+            background: #ceddbb;
+        }
+
+        .color-bar {
+            position: absolute;
+            z-index: 5;
+        }
+        .bottom .color-bar {
+            top: 0; left: 0; width: 100%; height: 20px;
+            border-bottom: 2px solid var(--accent-green);
+        }
+        .top .color-bar {
+            bottom: 0; left: 0; width: 100%; height: 20px;
+            border-top: 2px solid var(--accent-green);
+        }
+        .left .color-bar {
+            right: 0; top: 0; height: 100%; width: 20px;
+            border-left: 2px solid var(--accent-green);
+        }
+        .right .color-bar {
+            left: 0; top: 0; height: 100%; width: 20px;
+            border-right: 2px solid var(--accent-green);
+        }
+
+        .cell-name {
+            font-size: 8px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 4px;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.1;
+            width: 100%;
+            word-break: break-word;
+            box-sizing: border-box;
+            z-index: 10;
+            text-align: center;
+        }
+
+        .cell.bottom { padding-top: 25px; padding-bottom: 2px; }
+        .cell.top { padding-bottom: 25px; padding-top: 2px; }
+        .cell.left { padding-right: 25px; padding-left: 2px; }
+        .cell.right { padding-left: 25px; padding-right: 2px; }
+
+        /* Угловые клетки (где нет плашек) центрируем обычно */
+        .cell:not(:has(.color-bar)) {
+            padding: 5px;
+        }
+
+        .cell-price {
+            font-size: 9px;
+            font-weight: 900;
+            margin-bottom: 2px;
+            width: 100%;
+            display: block;
+            z-index: 11;
+        }
+
+        .brown { background: #955436 !important; }
+        .light-blue { background: #AAE0FA !important; }
+        .pink { background: #D93A96 !important; }
+        .orange { background: #F7941D !important; }
+        .red { background: #ED1B24 !important; }
+        .yellow { background: #FEF200 !important; }
+        .green { background: #1FB25A !important; }
+        .dark-blue { background: #0072BB !important; }
+
+        /* Владение и залоги */
+        .mortgage-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mortgage-stamp {
+            color: #FF3B30;
+            font-weight: 900;
+            font-size: 13px;
+            text-transform: uppercase;
+            transform: rotate(-30deg);
+            border: 2px solid #FF3B30;
+            padding: 2px 4px;
+            background: white;
+            box-shadow: 0 0 10px black;
+        }
+
+        .fish-container {
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            z-index: 20; /* Поверх всего */
+            pointer-events: none;
+        }
+
+        /* Позиционирование контейнера в зависимости от стороны */
+        .bottom .fish-container { top: 2px; width: 100%; height: 20px; }
+        .top .fish-container { bottom: 2px; width: 100%; height: 20px; }
+        .left .fish-container { right: 2px; height: 100%; width: 20px; flex-direction: column; }
+        .right .fish-container { left: 2px; height: 100%; width: 20px; flex-direction: column; }
+
+        .fish-icon {
+            color: #FFD700; /* Золотой цвет */
+            font-size: 12px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .big-fish {
+            font-size: 22px !important;
+            color: #FF4500 !important; /* Огненно-рыжий для большой рыбы */
+            filter: drop-shadow(0 0 5px gold);
+        }
+
+        .fish-icon {
+            font-size: 10px;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .big-fish {
+            font-size: 16px !important;
+            color: #FFD700 !important;
+            animation: fish-pulse 1.5s infinite;
+        }
+
+        @keyframes fish-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* Управление */
+        .dice-area {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            perspective: 500px;
+        }
+
+        .die {
+            font-size: 80px;
+            color: var(--accent-red);
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+            transition: transform 0.1s;
+        }
+
+        .shaking {
+            animation: shake 0.15s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(2px, 2px) rotate(0deg); }
+            25% { transform: translate(-2px, -2px) rotate(-5deg); }
+            50% { transform: translate(2px, -2px) rotate(5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .dice-btn {
+            background: var(--accent-green);
+            color: white;
+            padding: 20px 45px;
+            border-radius: 25px;
+            border: none;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 24px;
+            box-shadow: 0 8px 0 #232d21;
+            transition: 0.2s;
+        }
+
+        .dice-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #232d21;
+        }
+
+        .dice-btn:disabled {
+            background: #555;
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: translateY(4px);
+        }
+
+        .jail-pay-btn {
+            background: #F7941D;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 15px;
+            border: none;
+            font-weight: 900;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 14px;
+            box-shadow: 0 4px 0 #b36b15;
+            transition: 0.1s;
+        }
+
+        /* Фишки */
+        .tokens-container {
+            position: absolute;
+            bottom: 8px;
+            display: flex;
+            gap: 4px;
+            z-index: 50;
+            justify-content: center;
+            width: 100%;
+            height: 24px;
+            flex-wrap: wrap;
+        }
+
+        .player-token {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.6);
+            transition: all 0.22s linear;
+        }
+
+        .walking {
+            transform: scale(1.6) translateY(-12px);
+            z-index: 100;
+        }
+
+        .side-right {
+            width: 340px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .chat-panel {
+            height: 100%;
+            background: var(--center-bg);
+            border-radius: 35px;
+            border: 5px solid var(--accent-green);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow-soft);
+        }
+
+        #chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 18px;
+            font-size: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            color: var(--text-dark);
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            background: rgba(0,0,0,0.05);
+            border-top: 2px solid var(--accent-green);
+        }
+
+        #chat-input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 15px;
+            border: 2px solid var(--accent-green);
+            box-sizing: border-box;
+            outline: none;
+        }
+
+
+        /* Прокачка */
+        .property-card-popup {
+            display: none;
+            position: fixed;
+            width: 260px;
+            background: var(--center-bg);
+            border: 4px solid var(--accent-green);
+            border-radius: 20px;
+            z-index: 10000;
+            color: var(--text-dark);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        .prop-card-header {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            font-weight: 900;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .prop-card-body { padding: 15px; }
+
+        .rent-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 5px 8px;
+            border-radius: 5px;
+        }
+
+        .rent-line.active {
+            background: #BFDBAE;
+            font-weight: 900;
+            color: #0072BB;
+        }
+
+        /* ОКНО ПОЛУЧЕННОГО ДОГОВОРА */
+        .incoming-trade-alert {
+            display: none;
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 550px;
+            background: linear-gradient(135deg, #1A261B 0%, #0d140e 100%);
+            color: white;
+            border: 5px solid var(--accent-yellow);
+            border-radius: 40px;
+            padding: 35px;
+            z-index: 30000;
+            box-shadow: 0 20px 100px rgba(0,0,0,0.9);
+            animation: slide-up-premium 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .incoming-trade-alert h3 {
+            color: var(--accent-yellow);
+            margin: 0 0 15px 0;
+            text-transform: uppercase;
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: 2px;
+            font-weight: 900;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        #trade-summary {
+            font-size: 17px;
+            margin: 20px 0;
+            line-height: 1.8;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 25px;
+            border: 1px solid rgba(238, 220, 130, 0.15);
+        }
+
+        #trade-summary b {
+            color: var(--accent-yellow) !important;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        @keyframes slide-up-premium {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+
+        .trade-btn-accept {
+            flex: 1;
+            background: #1FB25A;
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 20px;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 16px;
+            text-transform: uppercase;
+            box-shadow: 0 5px 0 #147a3d;
+            transition: 0.2s;
+        }
+
+        .trade-btn-decline {
+            flex: 1;
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 20px;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 16px;
+            text-transform: uppercase;
+            box-shadow: 0 5px 0 #4a1111;
+            transition: 0.2s;
+        }
+
+        .trade-btn-accept:active, .trade-btn-decline:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        /* Цвета для фишек и захваченных полей */
+        .token-1 { background-color: #ED1B24 !important; }
+        .token-2 { background-color: #0072BB !important; }
+        .token-3 { background-color: #FEF200 !important; }
+        .token-4 { background-color: #1FB25A !important; }
+        .token-5 { background-color: #F7941D !important; }
+        .token-6 { background-color: #92278F !important; }
+
+        .owned-by-1 { box-shadow: inset 0 0 0 6px #ED1B24 !important; background: rgba(237, 27, 36, 0.05); }
+        .owned-by-2 { box-shadow: inset 0 0 0 6px #0072BB !important; background: rgba(0, 114, 187, 0.05); }
+        .owned-by-3 { box-shadow: inset 0 0 0 6px #FEF200 !important; background: rgba(254, 242, 0, 0.05); }
+        .owned-by-4 { box-shadow: inset 0 0 0 6px #1FB25A !important; background: rgba(31, 178, 90, 0.05); }
+        .owned-by-5 { box-shadow: inset 0 0 0 6px #F7941D !important; background: rgba(247, 148, 29, 0.05); }
+        .owned-by-6 { box-shadow: inset 0 0 0 6px #92278F !important; background: rgba(146, 39, 143, 0.05); }
+
+        .trade-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1A261B;
+            border: 5px solid var(--accent-yellow);
+            border-radius: 30px;
+            z-index: 20000;
+            padding: 30px;
+            width: 850px;
+            max-width: 95vw;
+            box-shadow: var(--shadow-hard);
+            color: white;
+        }
+
+        .trade-grid {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .trade-col {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .trade-money-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid var(--accent-green);
+            background: #000;
+            color: var(--accent-yellow);
+            font-weight: 900;
+            font-size: 18px;
+        }
+
+        .trade-props-list {
+            height: 250px;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .trade-prop-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+        }
+
+        .trade-prop-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+        }
+
+        .trade-actions {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .trade-btn-send {
+            flex: 2;
+            background: var(--accent-yellow);
+            color: black;
+            border: none;
+            padding: 15px;
+            border-radius: 15px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .trade-btn-cancel {
+            flex: 1;
+            background: #555;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+
+
+        .final-screen {
+            display: none; /* Скрыто по умолчанию */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 25, 15, 0.95);
+            backdrop-filter: blur(15px);
+            z-index: 999999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Строгая круглая аватарка */
+        .final-avatar {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            border: 10px solid var(--accent-yellow);
+            object-fit: cover;
+            margin-bottom: 25px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.8);
+        }
+
+        .final-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 75px;
+            font-weight: 900;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .final-desc {
+            font-size: 22px;
+            color: #ccc;
+            margin-bottom: 40px;
+        }
+
+        .final-btn {
+            background: var(--accent-green);
+            color: white;
+            padding: 20px 60px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 900;
+            font-size: 24px;
+            box-shadow: 0 8px 0 #2a3825;
+            transition: 0.2s;
+            text-transform: uppercase;
+        }
+
+        .final-btn:active {
+            transform: translateY(5px);
+            box-shadow: none;
+        }
+
+        /* Специфика для экрана поражения */
+        #lose-screen {
+            background: rgba(25, 10, 10, 0.96);
+        }
+
+        #lose-screen .final-avatar {
+            border-color: #FF3B30;
+            filter: grayscale(100%);
+        }
+
+        #lose-screen .final-title {
+            color: #FF3B30;
+        }
+
+        #lose-screen .final-btn {
+            background: #8B1A1A;
+            box-shadow: 0 8px 0 #4a0d0d;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="game-layout">
+
+    <!-- ЛЕВАЯ ПАНЕЛЬ -->
+    <div class="side-left">
+        <div class="players-list">
+            {% for u, p in players_list %}
+            <div class="player-card card-{{ p.turn_order }}" id="card-{{ p.turn_order }}">
+                <div class="p-avatar" style="background-image: url('{{ u.avatar_url if u.avatar_url else '/static/default_cat.png' }}');"></div>
+                <div class="p-info">
+                    <b>{{ u.username }}</b>
+                    <div class="money-val" id="money-{{ p.turn_order }}">${{ p.balance|int }}</div>
+                    {% if p.user_id != user.id %}
+                        <button class="btn-trade-open" id="btn-trade-{{ p.turn_order }}" onclick="openTradeModal({{ p.turn_order }})">
+                            <i class="fa-solid fa-handshake"></i> Договор
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="events-panel">
+            <div class="events-title"><i class="fa-solid fa-clock-rotate-left"></i> История кошачьих дел</div>
+            <div id="log-content"></div>
+        </div>
+
+        <button onclick="handleSurrender()" style="background: var(--accent-red); color: white; padding: 15px; border-radius: 18px; font-weight: 900; border: none; cursor: pointer; transition: 0.3s; box-shadow: 0 5px 0 #4a1111;">
+            <i class="fa-solid fa-door-open"></i> СДАТЬСЯ (ВЫЙТИ)
+        </button>
+    </div>
+
+    <!-- ЦЕНТРАЛЬНАЯ ЧАСТЬ -->
+    <div class="side-center">
+        <div class="board">
+            <div class="center-area">
+                <div class="dice-area" id="dice-container">
+                    <i class="die fa-solid fa-dice-one" id="die-1"></i>
+                    <i class="die fa-solid fa-dice-six" id="die-2"></i>
+                </div>
+
+                <button class="dice-btn" id="roll-btn" onclick="handleRoll()">БРОСИТЬ КУБИКИ</button>
+                <button class="jail-pay-btn" id="jail-pay-btn" style="display:none;" onclick="payJail()">ВЫЙТИ ИЗ ТЮРЬМЫ ($50)</button>
+
+                <!-- Панель действий покупки -->
+                <div id="buy-action-panel" style="display:none; flex-direction:column; gap:12px; align-items:center; background: var(--accent-green); padding: 25px; border-radius: 30px; margin-top: 20px; border: 3px solid var(--accent-yellow); color: white;">
+                    <div id="buy-cell-name" style="font-weight:900; font-size:20px; text-transform: uppercase;">Клетка</div>
+                    <div>Цена: <b id="buy-cell-price-text" style="color:var(--accent-yellow);">$0</b></div>
+                    <div style="display:flex; gap:12px; margin-top:5px;">
+                        <button style="background:#1FB25A; color:white; border:none; padding:12px 25px; border-radius:15px; font-weight:900; cursor:pointer;" onclick="confirmBuy()">КУПИТЬ</button>
+                        <button style="background:var(--accent-red); color:white; border:none; padding:12px 25px; border-radius:15px; font-weight:900; cursor:pointer;" onclick="skipBuy()">ПРОПУСТИТЬ</button>
+                    </div>
+                </div>
+
+                <p id="turn-indicator" style="font-weight: 900; color: var(--accent-green); font-size: 20px; margin-top:20px; text-transform: uppercase; letter-spacing: 1px;"></p>
+            </div>
+
+            {% for cell in cells %}
+                {% set idx = loop.index0 %}
+                {% if idx <= 10 %}{% set r, c, side = 11, 11-idx, "bottom" %}
+                {% elif idx <= 20 %}{% set r, c, side = 11-(idx-10), 1, "left" %}
+                {% elif idx <= 30 %}{% set r, c, side = 1, 1+(idx-20), "top" %}
+                {% else %}{% set r, c, side = 1+(idx-30), 11, "right" %}{% endif %}
+
+                <div class="cell {{ side }}" id="cell-{{ idx }}" style="grid-row: {{ r }}; grid-column: {{ c }};" onclick="showCellInfo(event, {{ cell.id }})">
+                    {% if cell.color_group %}<div class="color-bar {{ cell.color_group.lower() }}"></div>{% endif %}
+                    <div class="fish-container" id="fish-{{ cell.id }}"></div>
+                    <span class="cell-name">{{ cell.name }}</span>
+                    {% if cell.purchase_price %}
+                        <span class="cell-price" id="cell-price-display-{{ cell.id }}">${{ cell.purchase_price|int }}</span>
+                    {% endif %}
+                    <div class="tokens-container" id="tokens-{{ idx }}"></div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ЧАТ -->
+    <div class="side-right">
+        <div class="chat-panel">
+            <div style="background: var(--accent-green); color: white; padding: 20px; text-align: center; font-weight: 900; font-size: 16px;">
+                <i></i> ЧАТ
+            </div>
+            <div id="chat-messages"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter') sendMessage()">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ОКНО ИНФОРМАЦИИ КЛЕТКИ -->
+<div id="upgrade-panel" class="property-card-popup" onclick="event.stopPropagation()">
+    <div id="prop-header" class="prop-card-header">ИНФОРМАЦИЯ</div>
+    <div class="prop-card-body">
+        <div id="prop-name" style="text-align:center; font-weight:900; margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:5px;">Поле</div>
+        <div id="rent-info-area">
+            <div class="rent-line" id="rent-0"><span>База:</span> <span class="val">$0</span></div>
+            <div class="rent-line" id="rent-1"><span>1 🐟:</span> <span class="val">$0</span></div>
+            <div class="rent-line" id="rent-2"><span>2 🐟:</span> <span class="val">$0</span></div>
+            <div class="rent-line" id="rent-3"><span>3 🐟:</span> <span class="val">$0</span></div>
+            <div class="rent-line" id="rent-4"><span>4 🐟:</span> <span class="val">$0</span></div>
+            <div class="rent-line" id="rent-5"><span>Отель:</span> <span class="val">$0</span></div>
+        </div>
+    </div>
+    <div id="action-buttons" style="display:none; padding:15px; flex-direction:column; gap:8px;">
+        <button id="main-upgrade-btn" onclick="confirmUpgrade()" style="background:#1FB25A; color:white; border:none; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">КУПИТЬ РЫБКУ</button>
+        <button id="mortgage-btn" onclick="toggleMortgage()" style="background:#F7941D; color:white; border:none; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">ЗАЛОЖИТЬ</button>
+    </div>
+    <div style="padding: 0 15px 15px 15px;"><button onclick="hideUpgrade()" style="width:100%; background:#777; color:white; border:none; padding:10px; border-radius:10px; font-weight:bold; cursor:pointer;">ЗАКРЫТЬ</button></div>
+</div>
+
+<!-- ОКНО ДОГОВОРА (ТРЕЙД) -->
+<div id="trade-window" class="trade-modal">
+    <div class="trade-header">
+        <h2>Заключение договора</h2>
+    </div>
+    <div class="trade-grid">
+        <div class="trade-col">
+            <h3>ВЫ ПРЕДЛАГАЕТЕ:</h3>
+            <input type="number" id="offer-money" class="trade-money-input" placeholder="0 $">
+            <div id="my-props-list" class="trade-props-list">
+            </div>
+        </div>
+        <div class="trade-col">
+            <h3>ВЫ ПРОСИТЕ:</h3>
+            <input type="number" id="request-money" class="trade-money-input" placeholder="0 $">
+            <div id="their-props-list" class="trade-props-list">
+            </div>
+        </div>
+    </div>
+    <div class="trade-actions">
+        <button class="trade-btn-send" onclick="sendTradeProposal()">ОТПРАВИТЬ ПРЕДЛОЖЕНИЕ</button>
+        <button class="trade-btn-cancel" onclick="closeTradeModal()">ОТМЕНА</button>
+    </div>
+</div>
+
+<!-- ПАНЕЛЬ ВХОДЯЩЕГО ДОГОВОРА -->
+<div id="incoming-trade-alert" class="incoming-trade-alert">
+    <h3><i class="fa-solid fa-scroll"></i> Поступил договор от <span id="trade-sender-name">...</span></h3>
+
+    <div id="trade-summary">
+    </div>
+
+    <div style="display: flex; gap: 20px;">
+        <button class="trade-btn-accept" onclick="respondTrade('accept')">
+            ПРИНЯТЬ
+        </button>
+        <button class="trade-btn-decline" onclick="respondTrade('decline')">
+            ОТКЛОНИТЬ
+        </button>
+    </div>
+</div>
+
+<div id="win-screen" class="final-screen">
+    <img id="win-avatar" src="" class="final-avatar">
+    <div class="final-title" style="color:var(--accent-yellow);">ПОБЕДА!</div>
+    <div class="final-desc">Вы скупили весь район и стали самым богатым котом.</div>
+    <a href="/api/search" class="final-btn">ВЕРНУТЬСЯ В ЛОББИ</a>
+</div>
+
+<div id="lose-screen" class="final-screen">
+    <img id="lose-avatar" src="" class="final-avatar">
+    <div class="final-title">ВЫ ПРОИГРАЛИ</div>
+    <div class="final-desc">Ваши коробки забрали. Вы банкрот.</div>
+    <a href="/api/search" class="final-btn">ВЕРНУТЬСЯ В ЛОББИ</a>
+</div>
+
+<script>
+    const gameId = {{ game.id }};
+    const myOrder = parseInt("{% for u, p in players_list %}{% if u.id == user.id %}{{ p.turn_order }}{% endif %}{% endfor %}");
+    const playerNames = [{% for u, p in players_list %}"{{ u.username }}",{% endfor %}];
+    const nameToOrderMap = { {% for u, p in players_list %} "{{ u.username }}": {{ p.turn_order }}, {% endfor %} };
+
+    // Получаем URL своей аватарки, чтобы показывать на экране поражения
+    const myAvatarUrl = "{% for u, p in players_list %}{% if u.id == user.id %}{{ u.avatar_url if u.avatar_url else '/static/default_cat.png' }}{% endif %}{% endfor %}";
+
+    let playerPositions = {};
+    let isWalking = false;
+    let lastRollAt = null;
+    let gameEnded = false;
+    let selectedCellForUpgrade = null;
+    let activeTradeId = null;
+    let globalFishLevels = {};
+    let globalMortgageData = {};
+    let globalOwnerships = {};
+    let currentTurnOrderGlobal = 0;
+
+    {% for u, p in players_list %}
+        playerPositions[{{ p.turn_order }}] = {{ p.position }};
+    {% endfor %}
+
+    const cellDataMap = {
+        {% for cell in cells %}
+        "{{ cell.id }}": {
+            id: {{ cell.id }},
+            name: "{{ cell.name }}",
+            color: "{{ (cell.color_group or '').lower() }}",
+            price: {{ cell.purchase_price or 0 }},
+            type: "{{ cell.type }}",
+            rent0: {{ cell.rent_base or 0 }}
+        },
+        {% endfor %}
+    };
+
+    /** ФОРМАТИРОВАНИЕ ЛОГОВ **/
+    function formatLogText(text) {
+        let formatted = text;
+        playerNames.forEach(name => {
+            const order = nameToOrderMap[name];
+            if (order) {
+                const regex = new RegExp(`(^|\\s|'|")(${name})(\\s|$|'|")`, 'g');
+                formatted = formatted.replace(regex, `$1<b class="user-color-${order}">$2</b>$3`);
+            }
+        });
+        return formatted;
+    }
+
+    /** АНИМАЦИИ **/
+    async function animateDice(v1, v2) {
+        const d1 = document.getElementById('die-1');
+        const d2 = document.getElementById('die-2');
+        d1.classList.add('shaking');
+        d2.classList.add('shaking');
+        await new Promise(r => setTimeout(r, 650));
+        d1.classList.remove('shaking');
+        d2.classList.remove('shaking');
+        const icons = ['fa-dice-one', 'fa-dice-two', 'fa-dice-three', 'fa-dice-four', 'fa-dice-five', 'fa-dice-six'];
+        d1.className = 'die fa-solid ' + icons[v1 - 1];
+        d2.className = 'die fa-solid ' + icons[v2 - 1];
+    }
+
+    async function animateWalk(order, targetPos) {
+        if (isWalking) return;
+        isWalking = true;
+        while (playerPositions[order] !== targetPos) {
+            playerPositions[order] = (playerPositions[order] + 1) % 40;
+            const container = document.getElementById(`tokens-${playerPositions[order]}`);
+            const token = document.querySelector(`.token-${order}`) || document.createElement('div');
+            token.className = `player-token token-${order} walking`;
+            container.appendChild(token);
+            await new Promise(r => setTimeout(r, 220));
+            token.classList.remove('walking');
+        }
+        isWalking = false;
+    }
+
+    /** ДЕЙСТВИЯ **/
+    async function handleRoll() {
+        if (isWalking || gameEnded) return;
+        document.getElementById('roll-btn').disabled = true;
+        await fetch(`/api/roll_dice/${gameId}`, { method: 'POST' });
+    }
+
+    async function payJail() {
+        const res = await fetch(`/api/pay_jail/${gameId}`, { method: 'POST' }).then(r => r.json());
+        if (res.error) alert(res.error); else syncGame();
+    }
+
+    async function confirmBuy() {
+        await fetch(`/api/buy_property/${gameId}`, { method: 'POST' });
+        syncGame();
+    }
+
+    async function skipBuy() {
+        await fetch(`/api/skip_buy/${gameId}`, { method: 'POST' });
+        syncGame();
+    }
+
+    /** ИНФО О КЛЕТКАХ **/
+    function showCellInfo(e, cellId) {
+        selectedCellForUpgrade = cellId;
+        const data = cellDataMap[cellId];
+        const ownerOrder = globalOwnerships[cellId];
+        const panel = document.getElementById('upgrade-panel');
+
+        document.getElementById('prop-header').className = 'prop-card-header ' + (data.color || 'dark-blue');
+        document.getElementById('prop-name').innerText = data.name;
+
+        const isProp = data.type === 'property';
+        const isStation = data.type === 'station';
+
+        document.getElementById('rent-info-area').style.display = 'block';
+
+        if (isProp) {
+            const multipliers = [1, 5, 15, 40, 70, 100];
+            const currentLvl = globalFishLevels[cellId] || 0;
+            const labels = ["База:", "1 🐟:", "2 🐟:", "3 🐟:", "4 🐟:", "Отель (Золотая рыбка):"];
+
+            for (let i = 0; i <= 5; i++) {
+                const line = document.getElementById(`rent-${i}`);
+                line.style.display = 'flex';
+                line.querySelector('span:first-child').innerText = labels[i];
+                line.querySelector('.val').innerText = '$' + (data.rent0 * multipliers[i]);
+                line.classList.toggle('active', i === currentLvl);
+            }
+        } else if (isStation) {
+            let sCount = Object.keys(globalOwnerships).filter(id =>
+                cellDataMap[id].type === 'station' && globalOwnerships[id] === ownerOrder
+            ).length;
+
+            for (let i = 0; i <= 5; i++) {
+                const line = document.getElementById(`rent-${i}`);
+                if (i < 4) {
+                    line.style.display = 'flex';
+                    line.querySelector('span:first-child').innerText = (i + 1) + " ст.:";
+                    line.querySelector('.val').innerText = '$' + (data.rent0 * Math.pow(2, i));
+                    line.classList.toggle('active', (i + 1) === sCount && ownerOrder !== undefined);
+                } else {
+                    line.style.display = 'none';
+                }
+            }
+        } else {
+            document.getElementById('rent-info-area').style.display = 'none';
+        }
+
+        const btnArea = document.getElementById('action-buttons');
+        if (ownerOrder === myOrder && !isWalking) {
+            btnArea.style.display = 'flex';
+            const upBtn = document.getElementById('main-upgrade-btn');
+            const mortBtn = document.getElementById('mortgage-btn');
+            const isM = globalMortgageData[cellId]?.is_mortgaged;
+
+            if (isM) {
+                upBtn.style.display = 'none';
+                mortBtn.innerText = "ВЫКУПИТЬ";
+            } else {
+                upBtn.style.display = (isProp ? 'block' : 'none');
+                upBtn.disabled = (globalFishLevels[cellId] >= 5);
+                mortBtn.innerText = "ЗАЛОЖИТЬ";
+            }
+        } else {
+            btnArea.style.display = 'none';
+        }
+
+        panel.style.display = 'block';
+        panel.style.left = Math.min(e.clientX, window.innerWidth - 270) + 'px';
+        panel.style.top = Math.min(e.clientY, window.innerHeight - 400) + 'px';
+    }
+
+    function hideUpgrade() {
+        document.getElementById('upgrade-panel').style.display = 'none';
+    }
+
+    async function confirmUpgrade() {
+        await fetch(`/api/upgrade_property/${gameId}/${selectedCellForUpgrade}`, { method: 'POST' });
+        syncGame();
+        hideUpgrade();
+    }
+
+    async function toggleMortgage() {
+        const isM = globalMortgageData[selectedCellForUpgrade]?.is_mortgaged;
+        await fetch(`/api/${isM ? 'unmortgage_property' : 'mortgage_property'}/${gameId}/${selectedCellForUpgrade}`, { method: 'POST' });
+        syncGame();
+        hideUpgrade();
+    }
+
+    /** СИСТЕМА ТРЕЙДА **/
+    let currentTradeTargetOrder = null;
+    let currentRecipientId = null;
+
+    async function openTradeModal(targetOrder) {
+        if (currentTurnOrderGlobal !== myOrder) {
+            alert("Погоди, сейчас не твой ход! Договоры можно слать только в свой ход.");
+            return;
+        }
+
+        currentTradeTargetOrder = targetOrder;
+        const modal = document.getElementById('trade-window');
+        modal.style.display = 'block';
+
+        const myBox = document.getElementById('my-props-list');
+        const thBox = document.getElementById('their-props-list');
+
+        myBox.innerHTML = "<div style='color:orange'>Загрузка твоих полей...</div>";
+        thBox.innerHTML = "<div style='color:orange'>Загрузка полей кота...</div>";
+
+        try {
+            const r1 = await fetch(`/api/get_trade_info/${gameId}/${myOrder}`);
+            const r2 = await fetch(`/api/get_trade_info/${gameId}/${targetOrder}`);
+
+            if (!r1.ok || !r2.ok) throw new Error("Сервер базы данных тупит (SSL)");
+
+            const myInf = await r1.json();
+            const thInf = await r2.json();
+
+            currentRecipientId = thInf.player_id;
+
+            const render = (props, contId) => {
+                if (!props || props.length === 0) {
+                    document.getElementById(contId).innerHTML = "<div style='opacity:0.5; padding:10px;'>Пусто</div>";
+                    return;
+                }
+                document.getElementById(contId).innerHTML = props.map(p => {
+                    const color = cellDataMap[p.id]?.color || 'gray';
+                    return `
+                    <label class="trade-prop-item">
+                        <input type="checkbox" value="${p.id}" class="${contId}-cb">
+                        <div class="trade-prop-color ${color}"></div>
+                        <span style="color:white">${p.name}</span>
+                    </label>`;
+                }).join('');
+            };
+
+            render(myInf.properties, 'my-props-list');
+            render(thInf.properties, 'their-props-list');
+
+        } catch (err) {
+            alert("ОШИБКА: База данных Supabase временно недоступна. Попробуй через 5 секунд.");
+            console.error(err);
+            closeTradeModal();
+        }
+    }
+
+    function closeTradeModal() {
+        document.getElementById('trade-window').style.display = 'none';
+        document.getElementById('offer-money').value = "";
+        document.getElementById('request-money').value = "";
+    }
+
+    async function sendTradeProposal() {
+        if (!currentRecipientId) {
+            alert("Данные еще не подгрузились, подожди секунду.");
+            return;
+        }
+
+        const offM = parseInt(document.getElementById('offer-money').value) || 0;
+        const reqM = parseInt(document.getElementById('request-money').value) || 0;
+        const offP = Array.from(document.querySelectorAll('.my-props-list-cb:checked')).map(c => c.value).join(',');
+        const reqP = Array.from(document.querySelectorAll('.their-props-list-cb:checked')).map(c => c.value).join(',');
+
+        if (offM <= 0 && reqM <= 0 && !offP && !reqP) {
+            alert("Договор пустой. Добавь денег или выбери поля!");
+            return;
+        }
+
+        const form = new FormData();
+        form.append('recipient_id', currentRecipientId);
+        form.append('offer_money', offM);
+        form.append('request_money', reqM);
+        form.append('offer_props', offP);
+        form.append('request_props', reqP);
+
+        try {
+            const res = await fetch(`/api/create_trade/${gameId}`, { method: 'POST', body: form });
+            const data = await res.json();
+
+            if (data.status === 'ok') {
+                alert("УРА! Договор отправлен коту.");
+                closeTradeModal();
+            } else {
+                alert("ОШИБКА СЕРВЕРА: " + (data.error || "Неизвестно"));
+            }
+        } catch (err) {
+            alert("КРИТИЧЕСКАЯ ОШИБКА: Сервер сбросил соединение. Жми 'Отправить' еще раз.");
+        }
+    }
+
+    async function respondTrade(action) {
+        await fetch(`/api/respond_trade/${gameId}/${activeTradeId}/${action}`, { method: 'POST' });
+        document.getElementById('incoming-trade-alert').style.display = 'none';
+        syncGame();
+    }
+
+    /**
+     * ЛОГИКА "СДАТЬСЯ"
+     * Требование: "Сначала у тебя окно что ты проиграл, и кнопка выйти в лобби"
+     */
+    async function handleSurrender() {
+        if (confirm("Точно сдаться? Вы станете банкротом!")) {
+            gameEnded = true; // Останавливаем авто-обновление поля
+            try {
+                // Отправляем серверу, что мы сдались
+                await fetch(`/api/surrender/${gameId}`, { method: 'POST' });
+            } catch (e) {
+                console.error("Ошибка при сдаче", e);
+            }
+
+            // Выводим красивое окно поражения
+            document.getElementById('lose-screen').style.display = 'flex';
+            document.getElementById('lose-avatar').src = myAvatarUrl;
+        }
+    }
+
+    /** СИНХРОНИЗАЦИЯ **/
+    async function syncGame() {
+        if (isWalking || gameEnded) return;
+
+        try {
+            const res = await fetch(`/api/game_state/${gameId}`).then(r => r.json());
+
+            // ПРОВЕРКА ОКОНЧАНИЯ ИГРЫ СЕРВЕРОМ
+            if (res.status === "finished") {
+                gameEnded = true;
+                const isWin = res.winner_id === res.my_id;
+
+                if (isWin) {
+                    document.getElementById('win-screen').style.display = 'flex';
+                    document.getElementById('win-avatar').src = res.winner_avatar || '/static/default_cat.png';
+                } else {
+                    document.getElementById('lose-screen').style.display = 'flex';
+                    document.getElementById('lose-avatar').src = myAvatarUrl;
+                }
+                return;
+            }
+
+            if (res.dice_roll_at && res.dice_roll_at !== lastRollAt) {
+                lastRollAt = res.dice_roll_at;
+                await animateDice(res.last_dice[0], res.last_dice[1]);
+            }
+
+            currentTurnOrderGlobal = res.current_turn;
+
+            for (let p of res.players) {
+                if (playerPositions[p.order] !== p.pos) await animateWalk(p.order, p.pos);
+                document.getElementById(`money-${p.order}`).innerText = `$${p.money}`;
+                const card = document.getElementById(`card-${p.order}`);
+                if (card) card.classList.toggle('active-turn', res.current_turn === p.order);
+
+                const trBtn = document.getElementById(`btn-trade-${p.order}`);
+                if (trBtn) { trBtn.disabled = (res.current_turn !== myOrder); }
+            }
+
+            const me = res.players.find(p => p.order === myOrder);
+            document.getElementById('jail-pay-btn').style.display = (me?.is_in_jail && res.current_turn === myOrder && !res.can_buy_now) ? 'block' : 'none';
+
+            if (res.can_buy_now && res.current_turn === myOrder && !isWalking) {
+                document.getElementById('buy-cell-name').innerText = res.current_cell_data.name;
+                document.getElementById('buy-cell-price-text').innerText = "$" + res.current_cell_data.price;
+                document.getElementById('buy-action-panel').style.display = 'flex';
+                document.getElementById('roll-btn').style.display = 'none';
+            } else {
+                document.getElementById('buy-action-panel').style.display = 'none';
+                document.getElementById('roll-btn').style.display = 'block';
+                document.getElementById('roll-btn').disabled = (res.current_turn !== myOrder);
+            }
+
+            if (res.incoming_trade) {
+                activeTradeId = res.incoming_trade.id;
+                document.getElementById('trade-sender-name').innerText = res.incoming_trade.sender_name;
+                document.getElementById('trade-summary').innerHTML = `
+                    <b>ПОЛУЧИТЕ:</b> $${res.incoming_trade.offer_money} [${res.incoming_trade.offer_prop_names}]<br>
+                    <b>ОТДАДИТЕ:</b> $${res.incoming_trade.request_money} [${res.incoming_trade.request_prop_names}]
+                `;
+                document.getElementById('incoming-trade-alert').style.display = 'block';
+            } else {
+                document.getElementById('incoming-trade-alert').style.display = 'none';
+            }
+
+            globalFishLevels = res.fish_levels;
+            globalMortgageData = res.mortgages;
+            globalOwnerships = res.ownerships;
+
+            // ОБНОВЛЕНИЕ ПОЛЯ
+            document.querySelectorAll('.cell').forEach(c => {
+                c.classList.remove('owned-by-1','owned-by-2','owned-by-3','owned-by-4','owned-by-5','owned-by-6');
+            });
+            document.querySelectorAll('.fish-container').forEach(fc => fc.innerHTML = '');
+            document.querySelectorAll('.mortgage-overlay').forEach(ov => ov.remove());
+
+            Object.keys(globalOwnerships).forEach(cid => {
+                const idx = parseInt(cid) - 1;
+                const el = document.getElementById(`cell-${idx}`);
+                const priceEl = document.getElementById(`cell-price-display-${cid}`);
+                const ownerOrder = globalOwnerships[cid];
+
+                if (el) {
+                    el.classList.add(`owned-by-${ownerOrder}`);
+
+                    if (priceEl) {
+                        const cellD = cellDataMap[cid];
+                        let currentRentText = "$" + cellD.price;
+
+                        if (globalMortgageData[cid]?.is_mortgaged) {
+                            currentRentText = "В ЗАЛОГЕ";
+                            priceEl.style.color = "#FF3B30";
+                        } else if (cellD.type === 'property') {
+                            const mults = [1, 5, 15, 40, 70, 100];
+                            const rent = cellD.rent0 * mults[globalFishLevels[cid] || 0];
+                            currentRentText = "АРЕНДА $" + rent;
+                            priceEl.style.color = "#701A1A";
+                        } else if (cellD.type === 'station') {
+                            const sCount = Object.keys(globalOwnerships).filter(id => cellDataMap[id].type === 'station' && globalOwnerships[id] === ownerOrder).length;
+                            const rent = cellD.rent0 * Math.pow(2, sCount - 1);
+                            currentRentText = "АРЕНДА $" + rent;
+                            priceEl.style.color = "#0072BB";
+                        }
+
+                        priceEl.innerText = currentRentText;
+                    }
+
+                    if (globalMortgageData[cid]?.is_mortgaged) {
+                        el.insertAdjacentHTML('beforeend', '<div class="mortgage-overlay"><span class="mortgage-stamp">ЗАЛОГ</span></div>');
+                    }
+
+                    const fLvl = globalFishLevels[cid] || 0;
+                    const fishCont = document.getElementById(`fish-${cid}`);
+                    if (fishCont) {
+                        fishCont.innerHTML = '';
+                        if (fLvl > 0 && !globalMortgageData[cid]?.is_mortgaged) {
+                            if (fLvl >= 5) {
+                                fishCont.innerHTML = '<i class="fa-solid fa-fish fish-icon big-fish"></i>';
+                            } else {
+                                for (let i = 0; i < fLvl; i++) {
+                                    fishCont.innerHTML += '<i class="fa-solid fa-fish fish-icon"></i>';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('log-content').innerHTML = res.logs.map(l => `<div>${formatLogText(l)}</div>`).join('');
+
+            document.getElementById('chat-messages').innerHTML = res.chat.map(m => {
+                const mapOrder = nameToOrderMap[m.name] || 0;
+                return `<div><b class="user-color-${mapOrder}">${m.name}:</b> ${m.text}</div>`;
+            }).join('');
+
+            document.getElementById('turn-indicator').innerText = res.current_turn === myOrder ? "ТВОЙ ХОД" : "ХОД ДРУГОГО ИГРОКА";
+
+        } catch (e) {
+            console.error("Sync error:", e);
+        }
+    }
+
+    async function sendMessage() {
+        const i = document.getElementById('chat-input');
+        if (!i.value.trim()) return;
+        const f = new FormData();
+        f.append('text', i.value);
+        await fetch(`/api/send_message/${gameId}`, { method: 'POST', body: f });
+        i.value = '';
+    }
+
+    setInterval(syncGame, 2000);
+    syncGame();
+
+</script>
+</body>
+</html>
